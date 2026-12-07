@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG APISIX_VERSION=3.17.0-debian
+ARG APISIX_VERSION=3.21.0-debian
 
 # --- Builder ----------------------------------------------------------------
 # The hardened runtime image ships no package manager, so the tools the
