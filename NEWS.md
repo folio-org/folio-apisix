@@ -2,3 +2,4 @@
 * Implement folio-apisix (APISIX-1)
 * Incorporate automatic setup of required APISIX plugins (APISIX-2)
 * Kong to APISIX Migration Script (APISIX-8)
+* Script to set the upstream timeout of a module's APISIX services (APISIX-15)

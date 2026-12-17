@@ -11,7 +11,7 @@
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-SUITES=(basic cors response-headers auth-headers version)
+SUITES=(basic cors response-headers auth-headers version service-timeout)
 failed=0
 
 for suite in "${SUITES[@]}"; do

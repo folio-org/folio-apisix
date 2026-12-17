@@ -12,6 +12,8 @@
   - [Allowed request headers](#allowed-request-headers)
 - [Declarative resources](#declarative-resources)
 - [Configured Plugins](#configured-plugins)
+- [Service timeouts](#service-timeouts)
+- [Dashboard (optional)](#dashboard-optional)
 - [Local development](#local-development)
 - [Tests](#tests)
 
@@ -87,6 +89,7 @@ arguments — it is then copied into the runtime image together with its shared 
 | `9180` | Admin API |
 | `9091` | Prometheus metrics |
 | `9092` | Control API |
+| `9000` | Dashboard (optional, `--profile ui`, bound to `127.0.0.1` only) |
 
 ## CORS configuration
 
@@ -268,6 +271,75 @@ No configuration knobs or environment variables.
 
 ---
 
+## Service timeouts
+
+APISIX applies an upstream timeout per service: `connect`, `send` and `read`, in seconds. Without a custom value the
+default is 60 seconds. Some modules need more, for example `mod-inventory-storage` and `mod-oai-pmh` when inventory has
+many holdings or items. [`scripts/set-service-timeout.sh`](scripts/set-service-timeout.sh) sets the timeout on every
+service of a module, for example one per version (`mod-foo-1.0.0`, `mod-foo-2.0.0`). The timeout lives on the service,
+not on its routes, because there are too many routes to edit one by one.
+
+```sh
+export APISIX_ADMIN_URL=http://localhost:9180 APISIX_ADMIN_KEY=<admin-key>
+
+# every version of a module
+scripts/set-service-timeout.sh --module mod-inventory-storage --read 300
+
+# one service, with a custom connect and send timeout
+scripts/set-service-timeout.sh --module-id mod-oai-pmh-3.0.0 --connect 10 --send 60 --read 600
+
+# preview only: nothing is written
+scripts/set-service-timeout.sh --module mod-oai-pmh --read 600 --dry-run
+
+# back to the default
+scripts/set-service-timeout.sh --module mod-oai-pmh --reset
+```
+
+Behaviour:
+
+- Only `upstream.timeout` is changed (PATCH). Nodes, scheme, retries and plugins are left alone.
+- A field that is not given keeps its stored value. When none is stored it becomes 60, because APISIX needs all three.
+- Running it again with the same values changes nothing.
+- `--module NAME` matches services named `NAME-<digit>...`, so `mod-foo` does not match `mod-foo-bar-1.0.0`.
+  `--module-id` matches exactly one service by its name. Long names are fine: the service id is their sha1 and the
+  script looks them up by name.
+- Output: one JSON line per matched service on stdout (`result`: `unchanged`, `would-update`, `updated` or `error`);
+  progress and the summary on stderr.
+- Exit codes: `0` every matched service is in the desired state; `1` no service matched, or an update failed;
+  `2` usage, configuration or connectivity problem (missing key, unreachable or rejected Admin API).
+
+Requirements: `bash`, `curl` and `jq` on the host that runs it, with network access to the Admin API. It also runs
+inside the gateway container (`docker cp` the script in, then `docker exec`). `CURL_OPTS` passes extra curl options,
+for example `--cacert` for an HTTPS Admin API. Pass the key through `APISIX_ADMIN_KEY` rather than `--apisix-key`,
+because a command-line argument is visible in `ps`.
+
+**Re-run after deployments.** A new module version gets a new service with no custom timeout, and a module redeployed
+at a different URL is rewritten with the default timeout. Run the script again for that module after either change.
+The gateway's API for timeouts (set through mgr-tenant-entitlements or discovery) is still future work.
+
+## Dashboard (optional)
+
+The APISIX dashboard (`apache/apisix-dashboard`, pinned to 3.0.1) is a local UI for browsing services and routes and
+editing timeouts. It is not part of the default stack: it starts only with the `ui` compose profile, and CI never
+uses that profile.
+
+```sh
+docker compose --profile ui up -d
+# open http://localhost:9000  (login: admin / admin)
+docker compose --profile ui stop dashboard
+```
+
+It listens on `127.0.0.1:9000` only, so it is not reachable from other hosts.
+
+> **Warning.** The dashboard reads and writes etcd directly. It bypasses the Admin API and its keys. Changes it makes
+> are not checked by the gateway and can be overwritten when the gateway restarts, because `entrypoint.sh` re-applies
+> the CORS rule and `config/resources/`. Its credentials are development defaults in
+> [`dashboard/conf.yaml`](dashboard/conf.yaml). Change them before any shared use, and do not expose the port.
+
+Verified against APISIX 3.21: the dashboard lists the services and routes, and a timeout saved in the dashboard is
+visible through the Admin API. The image is 3.0.1, the newest published tag, and it is older than the gateway. Check
+the compatibility again when the image or APISIX version changes.
+
 ## Local development
 
 ```sh
@@ -302,3 +374,4 @@ Each suite can also be run individually:
 | `response-headers.sh` | Cache-Control, Pragma, Expires, and HSTS headers on every response |
 | `auth-headers.sh` | Cookie-to-header promotion, cookie stripping, and mismatch error cases |
 | `version.sh` | `GET /version` returns version JSON with security headers; hostname absent; POST rejected |
+| `service-timeout.sh` | `set-service-timeout.sh` end to end: dry run, module matching, partial merge, idempotency, sha1 ids, reset, exit codes, and that the gateway returns 504 then 200 as the read timeout changes |
