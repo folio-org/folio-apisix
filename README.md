@@ -319,6 +319,16 @@ The gateway's API for timeouts (set through mgr-tenant-entitlements or discovery
 
 ## Dashboard (optional)
 
+**Why there is no admin UI by default.** The gateway image does not include the APISIX admin UI. `http://localhost:9180/ui/`
+returns 404, and the UI files are not present in the container. The image is built on a Docker Hardened Images base, and
+the UI is not part of that build. Configuration is therefore done through the Admin API, which is the supported interface:
+
+```sh
+curl -H "X-API-KEY: <admin-key>" http://localhost:9180/apisix/admin/services
+```
+
+For a browser UI during local development, use the optional dashboard described below. It runs as a separate container.
+
 The APISIX dashboard (`apache/apisix-dashboard`, pinned to 3.0.1) is a local UI for browsing services and routes and
 editing timeouts. It is not part of the default stack: it starts only with the `ui` compose profile, and CI never
 uses that profile.
