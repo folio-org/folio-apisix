@@ -70,7 +70,7 @@ EOF
 # The key goes to curl through a config read from stdin, so it never appears in the process list.
 api() { # <method> <path> [json-body]
   local method="$1" path="$2" body="${3:-}" out
-  local -a args=(-s -X "${method}" -H 'Accept: application/json' -w '\n%{http_code}')
+  local -a args=(-s -X "${method}" -H 'Accept: application/json' -w '\n%{http_code}' --connect-timeout 5 --max-time 30)
   if [ -n "${body}" ]; then
     args+=(-H 'Content-Type: application/json' --data "${body}")
   fi

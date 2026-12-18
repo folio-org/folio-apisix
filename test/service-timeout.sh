@@ -163,14 +163,22 @@ else
   fail "Failed to create route ${ROUTE} (${route_code})"
 fi
 
+# APISIX applies etcd changes asynchronously, so poll the proxy until the expected code appears (up to 10 tries).
+proxy_expect() { # <expected-code> <description>
+  local want="$1" desc="$2" code="" i
+  for ((i = 0; i < 10; i++)); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -H 'x-set-response-delay-ms: 2000' \
+      "${PROXY}/svc-timeout-test/")
+    [ "${code}" = "${want}" ] && break
+    sleep 1
+  done
+  expect "${desc}" "${want}" "${code}"
+}
+
 run_tool --module-id "${MODULE}-1.0.0" --read 1
-proxy_code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -H 'x-set-response-delay-ms: 2000' \
-  "${PROXY}/svc-timeout-test/")
-expect "Upstream slower than read=1 returns 504 through the gateway" "504" "${proxy_code}"
+proxy_expect "504" "Upstream slower than read=1 returns 504 through the gateway"
 
 run_tool --module-id "${MODULE}-1.0.0" --read 5
-proxy_code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -H 'x-set-response-delay-ms: 2000' \
-  "${PROXY}/svc-timeout-test/")
-expect "Same upstream with read=5 returns 200 through the gateway" "200" "${proxy_code}"
+proxy_expect "200" "Same upstream with read=5 returns 200 through the gateway"
 
 finish "Service timeout"
