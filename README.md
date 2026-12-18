@@ -16,6 +16,7 @@
 - [Dashboard (optional)](#dashboard-optional)
 - [Local development](#local-development)
 - [Tests](#tests)
+- [AI Documentation](#ai-documentation)
 
 ## Introduction
 
@@ -385,3 +386,6 @@ Each suite can also be run individually:
 | `auth-headers.sh` | Cookie-to-header promotion, cookie stripping, and mismatch error cases |
 | `version.sh` | `GET /version` returns version JSON with security headers; hostname absent; POST rejected |
 | `service-timeout.sh` | `set-service-timeout.sh` end to end: dry run, module matching, partial merge, idempotency, sha1 ids, reset, exit codes, and that the gateway returns 504 then 200 as the read timeout changes |
+
+## AI Documentation
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/folio-org/folio-apisix)
