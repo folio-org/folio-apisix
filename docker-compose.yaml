@@ -57,6 +57,22 @@ services:
     networks:
       apisix-net:
 
+  # Optional dashboard for local use only (see README "Dashboard (optional)").
+  # Start it with: docker compose --profile ui up -d
+  dashboard:
+    image: apache/apisix-dashboard:3.0.1-alpine
+    container_name: apisix-dashboard
+    profiles: ["ui"]
+    depends_on:
+      - etcd
+      - apisix
+    volumes:
+      - ./dashboard/conf.yaml:/usr/local/apisix-dashboard/conf/conf.yaml:ro
+    ports:
+      - "127.0.0.1:9000:9000/tcp"
+    networks:
+      apisix-net:
+
 volumes:
   etcd_data:
 

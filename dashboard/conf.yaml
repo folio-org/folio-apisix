@@ -1,0 +1,25 @@
+# Local-only configuration for the optional APISIX dashboard (compose profile "ui").
+#
+# WARNING: the dashboard reads and writes etcd directly. It bypasses the Admin API and its keys, and changes it makes
+# can be overwritten when the gateway restarts (entrypoint.sh re-applies CORS and config/resources/). Use it on a
+# developer machine only. The credentials below are development defaults: change them before any shared use.
+conf:
+  listen:
+    port: 9000
+  etcd:
+    endpoints:
+      - etcd:2379
+    prefix: /apisix
+  log:
+    error_log:
+      level: warn
+      file_path: /dev/stderr
+    access_log:
+      file_path: /dev/stdout
+
+authentication:
+  secret: dev-only-secret-change-me
+  expire_time: 3600
+  users:
+    - username: admin
+      password: admin
